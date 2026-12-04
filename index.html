@@ -27,6 +27,10 @@ button{font:inherit;color:inherit}
 
 <style>
 .top{background:var(--navy);color:#fff;padding:20px max(4vw,16px) 18px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:16px}
+.logo{background:#fff;border-radius:12px;padding:6px 10px;display:flex;align-items:center;height:64px;flex:none}
+.logo img{height:100%;width:auto;display:block}
+@media(max-width:600px){.logo{height:52px;padding:5px 8px}}
 .top h1{font-size:clamp(24px,3.4vw,36px);font-weight:700}
 .top h1 span{color:var(--lime)}
 .top p{margin:4px 0 0;color:#c9cbf2;font-size:15px}
@@ -35,19 +39,36 @@ button{font:inherit;color:inherit}
 .seg button[aria-pressed=true]{background:var(--lime);color:#0b0a2e}
 </style>
 <header class="top">
-  <div>
+  <div class="brand"><span class="logo"><img id="logo" src="logo_so.png" alt="Scholengroep Sint-Rembert"></span><div>
     <h1>AppWheel <span id="lvl">2728 SO</span></h1>
     <p>Scholengroep Sint-Rembert · klik op een tool voor de infokaart</p>
-  </div>
+  </div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="navlink" id="toarch">Archief</button>
   <div class="seg" role="group" aria-label="Kies het wiel">
     <button id="b-so" aria-pressed="true" data-w="SO">Secundair (SO)</button>
     <button id="b-bao" aria-pressed="false" data-w="BaO">Basis (BaO)</button>
-  </div>
+  </div></div>
 </header>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:clamp(16px,3vw,36px);padding:clamp(16px,3vw,36px) max(4vw,16px);max-width:1320px;margin:0 auto;align-items:start}
 .wheelcol{display:grid;gap:14px}
+.advies{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;gap:12px}
+.advies h2{font-size:20px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{border:0;background:light-dark(#eef0fb,#25246a);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:15px}
+.tabs button[aria-pressed=true]{background:var(--navy);color:#fff}
+.goals{display:flex;flex-wrap:wrap;gap:6px}
+.goals button{border:1.5px solid var(--line);background:none;border-radius:10px;padding:7px 12px;min-height:40px;cursor:pointer;font-size:15px;text-align:start}
+.goals button:hover{border-color:var(--navy)}
+.goals button[aria-pressed=true]{border-color:var(--lime);background:light-dark(#f1fadc,#2c3a10);font-weight:500}
+.res{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.res p{margin:0;font-size:15px;color:var(--mute)}
+.res ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.res li button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:7px 12px;min-height:40px;cursor:pointer;font-size:15px}
+.res li button:hover{border-color:var(--navy)}
+.res .wis{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:4px 0;justify-self:start;text-decoration:underline}
+@media print{.advies{display:none}}
 .find{display:flex;gap:10px;align-items:center}
 .find input{flex:1;font:inherit;font-size:16px;padding:11px 14px;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .find small{color:var(--mute);white-space:nowrap}
@@ -61,6 +82,7 @@ button{font:inherit;color:inherit}
 .spot{position:absolute;border:0;background:transparent;border-radius:7px;cursor:pointer;padding:0;transition:box-shadow .15s,background .15s}
 .spot:hover{background:#ffffff40;box-shadow:0 0 0 2px var(--navy)}
 .spot.same{box-shadow:0 0 0 3px var(--lime),0 0 0 5px var(--navy);background:#ffffff33}
+.spot.arch{background:repeating-linear-gradient(135deg,#ffffffcc 0 4px,#9aa0b866 4px 8px)}
 .spot.sel{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--navy);background:#ffffff4d}
 .spot.hit{box-shadow:0 0 0 3px var(--lime),0 0 0 5px var(--navy);background:#ffffff4d;animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 6px var(--lime),0 0 0 8px var(--navy)}}
@@ -69,6 +91,12 @@ button{font:inherit;color:inherit}
 <main class="main">
   <section class="wheelcol" aria-label="Het wiel">
     <div class="vcbar" id="vcbar" hidden><button id="back">← Terug naar het AppWheel</button><span>Je bekijkt het VibeCode-wiel</span></div>
+    <div class="advies" id="advies">
+      <h2>Wat wil je bereiken?</h2>
+      <div class="tabs" id="tabs" role="group" aria-label="Kies een thema"></div>
+      <div class="goals" id="goals" role="group" aria-label="Kies een doel"></div>
+      <div class="res" id="res" hidden></div>
+    </div>
     <div class="find" id="findbar">
       <input id="q" type="search" placeholder="Zoek een tool, bv. Padlet" aria-label="Zoek een tool" autocomplete="off">
       <small id="cnt"></small>
@@ -111,10 +139,17 @@ button{font:inherit;color:inherit}
 .ring ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .ring li button{border:1px solid var(--line);background:none;border-radius:8px;padding:7px 11px;min-height:40px;cursor:pointer;font-size:15px}
 .ring li button:hover{border-color:var(--navy)}
+.arc{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.arc article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:6px;align-content:start}
+.arc h3{font-size:18px}.arc p{margin:0;color:var(--mute);font-size:15px}.arc .go{min-height:42px;margin-top:6px;font-size:15px}
+.empty{color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px}
+.check{color:var(--mute);font-size:14px;margin-top:14px}
+.navlink{color:#fff;background:none;border:1.5px solid #ffffff55;border-radius:999px;min-height:44px;padding:8px 18px;cursor:pointer;font-weight:500}
+.navlink:hover{border-color:var(--lime)}
 .foot{color:var(--mute);font-size:13px;max-width:1320px;margin:0 auto;padding:0 max(4vw,16px) 32px}
 @media print{
   body{background:#fff;color:#000}
-  .top{background:none;color:#000;padding:0 0 8px}.top p{color:#333}.seg,.find,.panel,.x{display:none}
+  .top{background:none;color:#000;padding:0 0 8px}.logo{padding:0}.top p{color:#333}.seg,.find,.panel,.x{display:none}
   .main{display:block;padding:0}.wheel{max-width:16cm}
   .all{padding:0;break-before:page}.ring{break-inside:avoid;border-color:#bbb}
   .ring li button{border-color:#bbb;min-height:0;padding:3px 7px}
@@ -125,16 +160,26 @@ button{font:inherit;color:inherit}
   <p>Per ondersteuningsniveau, alfabetisch. Klik een naam om de infokaart te openen.</p>
   <div class="rings" id="rings"></div>
 </section>
+<section class="all" id="archief" aria-labelledby="arch-h">
+  <h2 id="arch-h">Archief</h2>
+  <p>Apps die niet meer op het AppWheel staan. Hun materiaal op RembertPRO blijft bereikbaar.</p>
+  <div id="archlist"></div>
+  <p class="check" id="check"></p>
+</section>
 <p class="foot">AppWheel Scholengroep Sint-Rembert · © Scholengroep Sint-Rembert – Annelies Croene | CC BY-NC-SA 4.0. Productnamen en logo's zijn eigendom van hun respectieve merkhouders en vallen niet onder deze licentie.</p>
 
 <script>
 {
 const SPOTS={"SO":[["Edge",35.41,37.46,3.16,4.84,"sterk","Opzoeken"],["Gemini",38.46,27.11,5.5,4.2,"beperkt","Opzoeken"],["Gemini",58.76,73.71,5.48,4.2,"beperkt","Ondersteunen"],["Copilot",51.29,64.33,3.78,4.2,"sterk","Ondersteunen"],["Copilot",45.07,31.51,4.15,4.65,"sterk","Opzoeken"],["Wakelet",13.65,39.1,4.54,4.88,"inspirerend","Samenwerken"],["Wakelet",28.32,18.56,4.54,4.88,"inspirerend","Opzoeken"],["Wakelet",50.39,81.97,4.56,4.89,"inspirerend","Ondersteunen"],["Forms",70.28,39.73,2.89,3.74,"beperkt","Evalueren"],["Claude",36.31,14.75,4.61,3.99,"inspirerend","Opzoeken"],["Claude",54.68,83.6,4.61,3.97,"inspirerend","Ondersteunen"],["LessonUp",58.4,14.75,5.32,4.7,"inspirerend","Lesgeven & leren"],["Quizlet",68.65,75.53,4.36,5.11,"inspirerend","Ondersteunen"],["ChatGPT",63.32,28.62,4.18,3.07,"beperkt","Lesgeven & leren"],["ChatGPT",35.41,29.38,4.2,3.09,"beperkt","Opzoeken"],["ChatGPT",51.29,74.2,4.2,3.07,"beperkt","Ondersteunen"],["Excel",39.61,57.71,3.03,4.33,"sterk","Uitvoeren"],["Excel",60.69,51.65,3.03,4.33,"sterk","Evalueren"],["Word",41.88,59.82,4.41,3.67,"sterk","Uitvoeren"],["Word",62.18,38.05,4.41,3.67,"sterk","Lesgeven & leren"],["Sketchfab",72.23,71.77,5.46,4.36,"inspirerend","Ondersteunen"],["Sketchfab",23.97,21.77,5.44,4.34,"inspirerend","Opzoeken"],["Thinglink",75.99,28.51,6.19,4.63,"inspirerend","Lesgeven & leren"],["Thinglink",63.51,78.42,6.19,4.63,"inspirerend","Ondersteunen"],["Thinglink",40.76,14.13,6.19,4.61,"inspirerend","Opzoeken"],["OneDrive",31.67,50.02,4.31,3.55,"sterk","Samenwerken"],["OBS",62.78,59.72,2.22,3.3,"sterk","Ondersteunen"],["Merge Cube",36.31,22.98,6.19,3.76,"beperkt","Opzoeken"],["Socrative",82.27,53.6,4.84,4.18,"inspirerend","Evalueren"],["Socrative",67.91,19.24,4.86,4.18,"inspirerend","Lesgeven & leren"],["YouTube",27.89,29.17,3.55,3.28,"beperkt","Opzoeken"],["YouTube",64.15,73.1,3.55,3.28,"beperkt","Ondersteunen"],["Padlet",19.72,69.11,4.01,4.7,"inspirerend","Uitvoeren"],["Padlet",45.82,13.26,4.01,4.7,"inspirerend","Opzoeken"],["Padlet",16.29,33.85,4.01,4.7,"inspirerend","Samenwerken"],["Padlet",82.27,38.94,4.01,4.72,"inspirerend","Evalueren"],["BookWidgets",63.16,42.27,5.96,3.63,"sterk","Evalueren"],["BookWidgets",57.22,39.79,5.94,3.63,"sterk","Lesgeven & leren"],["BookWidgets",57.78,61.33,5.94,3.62,"sterk","Ondersteunen"],["H5P",46.44,83.3,2.78,3.94,"inspirerend","Uitvoeren"],["Insluitende lezer",49.66,70.2,7.73,3.49,"beperkt","Ondersteunen"],["Actionbound",18.56,29.38,5.43,3.19,"inspirerend","Opzoeken"],["Actionbound",22.46,73.03,5.43,3.17,"inspirerend","Uitvoeren"],["Actionbound",12.41,44.7,5.43,3.17,"inspirerend","Samenwerken"],["Soundtrap",36.19,80.99,4.86,3.09,"inspirerend","Uitvoeren"],["Symbaloo",31.42,25.21,5.41,4.26,"beperkt","Opzoeken"],["Symbaloo",61.17,65.64,5.43,4.26,"beperkt","Ondersteunen"],["PowerPoint",34.88,59.82,4.59,3.01,"sterk","Uitvoeren"],["StudyGo",57.68,79.72,4.17,4.13,"inspirerend","Ondersteunen"],["Bing Chat",43.21,21.9,4.18,3.78,"beperkt","Opzoeken"],["Pinterest",21.06,25.53,4.66,4.02,"inspirerend","Opzoeken"],["Genially",50.9,25.21,4.38,4.06,"beperkt","Lesgeven & leren"],["Genially",70.59,65.62,4.38,4.06,"beperkt","Ondersteunen"],["Genially",45.46,76.56,4.38,4.06,"beperkt","Uitvoeren"],["PowerPoint",50.74,36.93,5.48,3.6,"sterk","Lesgeven & leren"],["Wooclap",50.0,12.15,4.8,4.41,"inspirerend","Lesgeven & leren"],["Formative",82.38,48.3,5.66,4.41,"inspirerend","Evalueren"],["Formative",62.87,16.29,5.66,4.41,"inspirerend","Lesgeven & leren"],["Smartschool",42.04,48.78,7.8,4.82,"kern",""],["Mindmeister",30.53,78.17,5.76,4.04,"inspirerend","Uitvoeren"],["Sway",51.54,20.43,3.53,4.4,"beperkt","Lesgeven & leren"],["Teams",32.29,54.45,3.39,3.87,"sterk","Samenwerken"],["Teams",55.32,63.81,3.39,3.88,"sterk","Ondersteunen"],["Leescoach",28.65,69.47,4.61,3.03,"beperkt","Uitvoeren"],["VibeCode",46.86,54.79,5.73,3.83,"kern",""],["Classroomcloud",60.0,45.98,8.12,3.95,"sterk","Evalueren"],["Reflect",66.97,68.79,3.37,3.97,"beperkt","Ondersteunen"],["Nearpod",76.49,68.97,4.84,4.11,"inspirerend","Ondersteunen"],["Nearpod",80.09,34.93,4.82,4.11,"inspirerend","Evalueren"],["Nearpod",54.15,14.63,4.84,4.11,"inspirerend","Lesgeven & leren"],["Classroomscreen",58.76,79.77,8.03,4.95,"inspirerend","Ondersteunen"],["Teams",50.74,31.86,3.85,4.4,"sterk","Lesgeven & leren"],["GeoGebra",44.8,64.29,5.64,4.61,"sterk","Uitvoeren"],["GeoGebra",44.04,36.19,5.62,4.61,"sterk","Opzoeken"],["PollEverywhere",79.98,57.77,7.13,3.95,"inspirerend","Evalueren"],["PollEverywhere",70.83,21.51,7.15,3.95,"inspirerend","Lesgeven & leren"],["Prowise",54.66,33.72,4.06,4.01,"sterk","Lesgeven & leren"],["Kahoot",64.72,49.4,3.97,3.92,"sterk","Evalueren"],["Class Notebook",54.98,27.04,7.8,3.4,"beperkt","Lesgeven & leren"],["Class Notebook",29.93,30.92,7.78,3.4,"beperkt","Opzoeken"],["Class Notebook",42.2,69.95,7.8,3.4,"beperkt","Uitvoeren"],["Class Notebook",19.72,41.4,7.8,3.4,"beperkt","Samenwerken"],["Zoekcoach",28.53,34.2,4.84,4.33,"beperkt","Opzoeken"],["Outlook",45.3,59.75,4.7,5.09,"sterk","Uitvoeren"],["Clipchamp",25.87,65.89,5.09,3.44,"beperkt","Uitvoeren"],["Clipchamp",60.94,69.65,5.07,3.42,"beperkt","Ondersteunen"],["NotebookLM",65.48,62.96,5.3,4.06,"beperkt","Ondersteunen"],["NotebookLM",43.37,26.37,5.28,4.06,"beperkt","Opzoeken"],["Microsoft",50.76,48.05,6.76,5.98,"kern",""],["Gamma.app",61.12,23.46,6.37,4.98,"beperkt","Lesgeven & leren"],["OneNote",55.2,75.02,4.38,4.43,"beperkt","Ondersteunen"],["OneNote",18.74,45.28,5.25,5.32,"beperkt","Samenwerken"],["OneNote",36.31,66.91,5.25,5.34,"beperkt","Uitvoeren"],["Powtoon",26.33,76.65,4.65,3.81,"inspirerend","Uitvoeren"],["Powtoon",73.35,25.43,4.63,3.81,"inspirerend","Lesgeven & leren"],["OneNote",55.48,20.83,5.57,5.66,"beperkt","Lesgeven & leren"],["CapCut",41.61,72.55,4.56,4.95,"beperkt","Uitvoeren"],["CapCut",56.1,68.01,4.54,4.95,"beperkt","Ondersteunen"],["Mentimeter",82.39,43.69,5.51,4.7,"inspirerend","Evalueren"],["Canva",24.24,31.9,5.44,5.43,"beperkt","Opzoeken"],["Canva",58.26,34.33,5.43,5.44,"sterk","Lesgeven & leren"],["Canva",38.0,61.51,5.43,5.43,"sterk","Uitvoeren"],["Canva",30.46,43.48,5.43,5.44,"sterk","Samenwerken"],["alinea",56.74,56.76,5.12,4.59,"sterk","Ondersteunen"]],"BaO":[["Edge",45.25,32.84,3.32,5.09,"sterk","Opzoeken"],["Wakelet",50.76,82.46,3.17,3.4,"inspirerend","Ondersteunen"],["Wakelet",29.73,19.26,4.47,4.8,"inspirerend","Opzoeken"],["Wakelet",14.22,39.61,4.47,4.79,"inspirerend","Samenwerken"],["Forms",70.35,40.59,3.12,4.04,"beperkt","Evalueren"],["Quizlet",67.91,76.03,4.29,5.02,"inspirerend","Ondersteunen"],["LessonUp",59.38,16.22,5.69,5.04,"inspirerend","Lesgeven & leren"],["Fonemi",50.89,27.3,3.32,3.17,"beperkt","Lesgeven & leren"],["Thinglink",77.18,29.29,4.7,3.51,"inspirerend","Lesgeven & leren"],["Excel",39.27,57.43,2.98,4.26,"sterk","Uitvoeren"],["Excel",60.3,52.45,2.98,4.27,"sterk","Evalueren"],["Word",41.79,61.08,4.36,3.6,"sterk","Uitvoeren"],["Word",55.9,35.62,4.34,3.62,"sterk","Lesgeven & leren"],["OBS",58.74,57.93,2.02,2.98,"sterk","Ondersteunen"],["Sketchfab",71.93,72.93,5.37,4.29,"inspirerend","Ondersteunen"],["Sketchfab",24.98,22.0,5.37,4.29,"inspirerend","Opzoeken"],["Thinglink",39.73,15.05,6.08,4.56,"inspirerend","Opzoeken"],["Thinglink",62.07,79.02,6.08,4.56,"inspirerend","Ondersteunen"],["OneDrive",31.49,49.27,4.13,3.4,"sterk","Samenwerken"],["BookCreator",24.79,65.16,5.85,3.56,"beperkt","Uitvoeren"],["Merge Cube",34.79,28.58,6.08,3.71,"beperkt","Opzoeken"],["Socrative",81.9,54.7,4.79,4.11,"inspirerend","Evalueren"],["Socrative",69.02,21.52,4.79,4.11,"inspirerend","Lesgeven & leren"],["YouTube",54.84,75.51,3.49,3.23,"beperkt","Ondersteunen"],["YouTube",35.28,24.1,3.48,3.24,"beperkt","Opzoeken"],["BookWidgets",57.25,40.96,5.07,3.09,"sterk","Lesgeven & leren"],["BookWidgets",63.35,49.15,5.05,3.09,"sterk","Evalueren"],["BookWidgets",55.51,63.14,5.07,3.09,"sterk","Ondersteunen"],["Padlet",82.02,39.45,3.95,4.63,"inspirerend","Evalueren"],["Padlet",20.44,68.76,3.95,4.63,"inspirerend","Uitvoeren"],["Padlet",45.92,13.71,3.95,4.65,"inspirerend","Opzoeken"],["Padlet",16.05,34.73,3.94,4.63,"inspirerend","Samenwerken"],["Soundtrap",30.35,79.56,4.77,3.05,"inspirerend","Uitvoeren"],["Run Marco",36.81,68.12,4.61,2.85,"beperkt","Uitvoeren"],["Insluitende lezer",54.06,70.41,7.98,3.62,"beperkt","Ondersteunen"],["H5P",45.8,82.66,3.09,4.4,"inspirerend","Uitvoeren"],["Symbaloo",39.59,26.79,5.34,4.18,"beperkt","Opzoeken"],["Symbaloo",59.82,68.1,5.34,4.18,"beperkt","Ondersteunen"],["Scoodle",71.08,31.74,4.79,4.7,"beperkt","Lesgeven & leren"],["Scoodle",75.37,40.94,4.79,4.72,"beperkt","Evalueren"],["PowerPoint",59.7,37.71,4.82,3.17,"sterk","Lesgeven & leren"],["PowerPoint",34.93,60.05,4.8,3.16,"sterk","Uitvoeren"],["Genially",65.16,32.78,4.31,4.01,"beperkt","Lesgeven & leren"],["Genially",44.73,76.15,4.31,3.99,"beperkt","Uitvoeren"],["Genially",70.2,65.6,4.31,3.99,"beperkt","Ondersteunen"],["Wooclap",50.62,14.01,4.73,4.34,"inspirerend","Lesgeven & leren"],["Formative",64.26,18.67,5.59,4.36,"inspirerend","Lesgeven & leren"],["Formative",81.72,49.56,5.59,4.34,"inspirerend","Evalueren"],["Pinterest",21.35,26.74,5.0,4.33,"inspirerend","Opzoeken"],["TinyTap",74.86,27.82,3.28,3.01,"inspirerend","Lesgeven & leren"],["Automatus",62.66,24.88,6.44,4.41,"beperkt","Lesgeven & leren"],["Mindmeister",34.66,79.56,5.82,4.1,"inspirerend","Uitvoeren"],["Sway",55.0,25.46,3.48,4.33,"beperkt","Lesgeven & leren"],["Classroomscreen",57.25,80.46,6.29,3.88,"inspirerend","Ondersteunen"],["Typ10",25.8,69.22,7.73,3.44,"beperkt","Uitvoeren"],["Leescoach",63.65,72.36,4.52,2.98,"beperkt","Ondersteunen"],["Leescoach",33.88,69.31,4.54,2.96,"beperkt","Uitvoeren"],["VibeCode",47.15,56.08,5.64,3.78,"kern",""],["Questi",43.4,49.66,4.41,5.39,"kern",""],["Reflect",66.52,67.68,3.32,3.9,"beperkt","Ondersteunen"],["Class Notebook",53.35,29.77,5.69,2.48,"beperkt","Lesgeven & leren"],["Nearpod",80.05,35.04,4.77,4.04,"inspirerend","Evalueren"],["Nearpod",75.41,68.99,4.75,4.04,"inspirerend","Ondersteunen"],["Nearpod",55.21,15.55,4.77,4.06,"inspirerend","Lesgeven & leren"],["Teams",32.52,43.97,3.58,4.11,"sterk","Samenwerken"],["Teams",50.34,37.15,3.6,4.11,"sterk","Lesgeven & leren"],["Teams",50.89,61.38,3.58,4.11,"sterk","Ondersteunen"],["Prowise",54.34,38.67,3.51,3.49,"sterk","Lesgeven & leren"],["PollEverywhere",79.33,58.58,7.02,3.88,"inspirerend","Evalueren"],["PollEverywhere",71.93,23.85,7.04,3.88,"inspirerend","Lesgeven & leren"],["Kahoot",64.29,43.26,3.56,3.53,"sterk","Evalueren"],["Class Notebook",43.12,70.48,6.79,2.96,"beperkt","Uitvoeren"],["Class Notebook",26.68,29.34,7.27,3.17,"beperkt","Opzoeken"],["Class Notebook",20.02,41.7,7.64,3.35,"beperkt","Samenwerken"],["Outlook",45.71,60.59,3.99,4.33,"sterk","Uitvoeren"],["Zoekcoach",31.61,25.18,4.75,4.26,"beperkt","Opzoeken"],["Clipchamp",59.04,74.24,5.0,3.37,"beperkt","Ondersteunen"],["Clipchamp",35.6,72.98,5.0,3.39,"beperkt","Uitvoeren"],["NotebookLM",65.3,63.3,5.21,4.01,"beperkt","Ondersteunen"],["NotebookLM",44.02,20.23,5.21,3.99,"beperkt","Opzoeken"],["Microsoft",50.99,49.26,6.65,5.89,"kern",""],["CapCut",33.3,64.66,3.87,4.18,"beperkt","Uitvoeren"],["Powtoon",40.18,81.05,4.72,3.87,"inspirerend","Uitvoeren"],["CapCut",49.63,70.74,4.49,4.88,"beperkt","Ondersteunen"],["Mentimeter",82.11,44.27,5.43,4.61,"inspirerend","Evalueren"],["Klaslezen",36.61,69.56,9.43,5.32,"beperkt","Uitvoeren"],["Kabas",58.42,27.87,4.7,5.44,"beperkt","Lesgeven & leren"],["Kabas",76.95,48.63,4.7,5.44,"beperkt","Evalueren"],["Canva",44.38,24.36,5.35,5.34,"beperkt","Opzoeken"],["Scratch",41.03,75.12,4.4,4.4,"beperkt","Uitvoeren"],["Canva",50.32,32.04,5.35,5.34,"sterk","Lesgeven & leren"],["Canva",44.59,64.22,5.35,5.35,"sterk","Uitvoeren"],["Canva",31.56,52.96,5.34,5.34,"sterk","Samenwerken"],["Minecraft Education",28.56,62.78,7.18,2.57,"beperkt","Uitvoeren"],["micro:bit",31.35,72.36,5.07,2.41,"beperkt","Uitvoeren"],["bingel",63.4,29.36,7.84,3.32,"beperkt","Lesgeven & leren"],["bingel",70.57,46.19,7.85,3.32,"beperkt","Evalueren"],["Smart Symbols",78.85,63.97,6.06,2.02,"inspirerend","Evalueren"],["CodeAI",22.36,73.74,13.63,7.16,"inspirerend","Uitvoeren"],["Fundels",58.74,22.8,4.04,4.04,"beperkt","Lesgeven & leren"],["alinea",50.69,64.66,5.02,4.52,"sterk","Ondersteunen"],["Wikipedia",35.05,16.26,4.4,5.12,"inspirerend","Opzoeken"],["Wikipedia",54.36,84.04,2.87,3.33,"inspirerend","Ondersteunen"],["Plickers",51.22,20.71,3.92,3.92,"beperkt","Lesgeven & leren"]]};
 
-/* SharePoint-links per tool: vul de URL in tussen de aanhalingstekens.
-   Lege link = op de infokaart staat "Link volgt". Wil je per wiel een andere link,
-   gebruik dan bv. "Padlet|BaO" als sleutel; die gaat voor op "Padlet". */
-const LINKS={
+/* ===== De lijst met RembertPRO-URL's is de basis =====
+   TOOLS: elke actieve tool met de link naar zijn materiaal op RembertPRO ("Naam|BaO" = aparte link voor één wiel).
+   Staat een tool op het wiel maar niet in TOOLS, dan gaat hij naar het archief.
+   Staat een tool in TOOLS maar op geen enkel wiel, dan gaat hij ook naar het archief.
+   ARCHIEF: gearchiveerde apps met schooljaar, reden en laatste link.
+   Bijwerken: python3 scripts/werk_lijst_bij.py lijst.txt --jaar 2728 (zie README). */
+/*TOOLS-START*/
+const TOOLS={
 "Actionbound": "https://sintrembert.sharepoint.com/:f:/s/RembertPro/IgCfMoAaLsx8TIOSbX9-f_ltAXT_WVrPmOOuuHefGaja014?e=TMEYGX",
 "alinea": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Alinea",
 "Automatus": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Automatus",
@@ -214,6 +259,15 @@ const LINKS={
 "YouTube": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/YouTube",
 "Zoekcoach": "https://sintrembert.sharepoint.com/:f:/s/RembertPro/IgDLIgOkWaQGSaJhuSA62TMuATzMGT3KFd34qoWvKohTv54?e=tN4X1R"
 };
+/*TOOLS-END*/
+/*ARCHIEF-START*/
+const ARCHIEF=[];
+/*ARCHIEF-END*/
+const LINKS=TOOLS;
+const WHEELNAMES=new Set([...SPOTS.SO,...SPOTS.BaO].map(s=>s[0]));
+const ARCH=new Map(ARCHIEF.map(a=>[a.n,{...a}]));
+for(const k of Object.keys(TOOLS)){if(!k.includes("|")&&!WHEELNAMES.has(k)&&!ARCH.has(k))ARCH.set(k,{n:k,reden:"Staat niet (meer) op het wiel",url:TOOLS[k]})}
+for(const n of WHEELNAMES){if(!(n in TOOLS)&&!ARCH.has(n))ARCH.set(n,{n,reden:"Niet meer in de lijst van RembertPRO"})}
 
 const RING={
   kern:{t:"Hart van het wiel",d:"De basis waar alles op steunt."},
@@ -322,6 +376,7 @@ function linkFor(n){return LINKS[n+"|"+W]||LINKS[n]||""}
 function idle(){
   panel.innerHTML=`<h2 style="font-size:22px">Klik op een tool</h2>
   <p class="hint">Je ziet dan in welke cirkel de tool staat, bij welke taken hij past en vindt de link naar het materiaal op RembertPRO.</p>
+  ${[...WHEELNAMES].some(n=>ARCH.has(n))?`<p class="hint" style="font-size:14px">Gearceerde tools op het wiel zijn gearchiveerd.</p>`:""}
   <div class="legend">${ORDER.slice(1).map(r=>`<div><span class="dot r-${r}"></span><span><b>${RING[r].t}</b><br>${esc(RING[r].d.split(". ").slice(1).join(". "))}</span></div>`).join("")}</div>`;
 }
 
@@ -336,13 +391,15 @@ function show(name,clickedRing){
   const segs=SEGS.filter(g=>mine.some(s=>s[6]===g));
   const url=linkFor(name);
   const d=DESC[name];
+  const ar=ARCH.get(name);
   panel.innerHTML=`<button class="x" id="close">Sluiten ✕</button>
   <h2>${esc(name)}</h2>
+  ${ar?`<div class="empty" style="padding:12px 14px"><b style="color:var(--ink)">Gearchiveerd${ar.jaar?` in ${esc(ar.jaar)}`:""}</b><br>${esc(ar.reden||"")}</div>`:""}
   <span class="badge"><span class="dot r-${ring}"></span>${RING[ring].t}</span>
   <p class="hint">${esc(RING[ring].d)}${rings.length>1?` Op dit wiel staat ${esc(name)} ook in: ${rings.filter(r=>r!==ring).map(r=>RING[r].t.toLowerCase()).join(", ")}.`:""}</p>
   ${d?`<div><h3>Wat is het?</h3><p>${esc(d)}</p></div>`:""}
   ${segs.length?`<div><h3>Staat op het wiel bij</h3><div class="chips">${segs.map(chip).join("")}</div></div>`:""}
-  ${url?`<a class="go" href="${esc(url)}" target="_blank" rel="noopener">Materiaal op RembertPRO ↗</a>`:`<span class="go off">Link naar RembertPRO volgt</span>`}
+  ${(url||ar?.url)?`<a class="go" href="${esc(url||ar.url)}" target="_blank" rel="noopener">Materiaal op RembertPRO ↗</a>`:`<span class="go off">${ar?"Geen link meer op RembertPRO":"Link naar RembertPRO volgt"}</span>`}
   <p class="hint" style="font-size:14px">${inOther?`Staat ook op het ${other}-wiel.`:`Staat niet op het ${other}-wiel.`}</p>`;
   $("#close").onclick=()=>{sel=null;mark();idle()};
   mark();
@@ -356,7 +413,8 @@ function mark(){
 
 function render(){
   for(const b of document.querySelectorAll(".seg button"))b.setAttribute("aria-pressed",b.dataset.w===W);
-  $("#vcbar").hidden=!VC;$("#findbar").hidden=VC;$("#all").hidden=VC;
+  $("#logo").src=W==="SO"?"logo_so.png":"logo_bao.png";$("#logo").alt=W==="SO"?"Scholengroep Sint-Rembert":"Rembert Basis";
+  $("#vcbar").hidden=!VC;$("#findbar").hidden=VC;$("#advies").hidden=VC;$("#all").hidden=VC;$("#archief").hidden=VC;$("#toarch").hidden=VC;
   if(VC){renderVC();return}
   $("#lvl").textContent="2728 "+W;
   $("#wimg").src=W==="SO"?"so.webp":"bao.webp";
@@ -364,13 +422,14 @@ function render(){
   wheel.querySelectorAll(".spot").forEach(b=>b.remove());
   wheel.insertAdjacentHTML("beforeend",SPOTS[W].map(([n,x,y,w,h,r,g])=>{
     const p=.6;
-    return `<button class="spot" data-n="${esc(n)}" data-r="${r}" style="left:${x-p}%;top:${y-p}%;width:${w+2*p}%;height:${h+2*p}%" aria-label="${esc(n)}${g?", "+esc(g):""}" title="${esc(n)}"></button>`}).join(""));
+    return `<button class="spot${ARCH.has(n)?" arch":""}" data-n="${esc(n)}" data-r="${r}" style="left:${x-p}%;top:${y-p}%;width:${w+2*p}%;height:${h+2*p}%" aria-label="${esc(n)}${g?", "+esc(g):""}" title="${esc(n)}"></button>`}).join(""));
   const names={};for(const s of SPOTS[W]){const o=names[s[0]];if(!o||ORDER.indexOf(s[5])<ORDER.indexOf(o))names[s[0]]=s[5]}
   $("#rings").innerHTML=ORDER.map(r=>{
-    const list=Object.keys(names).filter(n=>names[n]===r).sort((a,b)=>a.localeCompare(b,"nl",{sensitivity:"base"}));
+    const list=Object.keys(names).filter(n=>names[n]===r&&!ARCH.has(n)).sort((a,b)=>a.localeCompare(b,"nl",{sensitivity:"base"}));
     return `<div class="ring"><h3><span class="dot r-${r}"></span>${RING[r].t}</h3><ul>${list.map(n=>`<li><button data-open="${esc(n)}">${esc(n)}</button></li>`).join("")}</ul></div>`}).join("");
   if(sel&&!SPOTS[W].some(s=>s[0]===sel))sel=null;
   sel?show(sel):idle();
+  renderAdvies();
   find();
 }
 
@@ -407,14 +466,69 @@ function showVC(i){
   $("#close").onclick=()=>{for(const b of wheel.querySelectorAll(".spot"))b.classList.remove("same");vcIdle()};
 }
 
+/* ===== Advies: doel -> tools (volgorde = hoe goed de tool past). Enkel tools op het gekozen wiel, niet gearchiveerd. ===== */
+const DOELEN=[
+ {t:"Les & evaluatie",d:[
+  ["Een quiz of toets afnemen",["Forms","BookWidgets","Socrative","Formative","Kahoot","Quizlet","Wooclap","Plickers","Nearpod","LessonUp","H5P"]],
+  ["Snel peilen wat de klas denkt",["Forms","Mentimeter","Wooclap","PollEverywhere","Socrative","Plickers","Kahoot","Padlet"]],
+  ["Een interactieve les geven",["PowerPoint","Nearpod","LessonUp","Genially","BookWidgets","Classroomscreen","Prowise","Wooclap","Mentimeter","Thinglink","H5P","Sway"]],
+  ["Feedback geven en vorderingen volgen",["Class Notebook","Formative","Teams","Forms","OneNote","BookWidgets","Socrative","Questi","Smartschool","Reflect"]]
+ ]},
+ {t:"Maken & creëren",d:[
+  ["Een video of animatie maken",["Clipchamp","Canva","CapCut","Powtoon","OBS"]],
+  ["Een presentatie of poster maken",["PowerPoint","Canva","Sway","Genially","Gamma.app","Copilot"]],
+  ["Een podcast of muziek opnemen",["Soundtrap","Clipchamp","OBS"]],
+  ["Een boek of verhaal maken",["BookCreator","Word","Canva","Sway"]],
+  ["Leren programmeren",["Scratch","micro:bit","Run Marco","CodeAI","Minecraft Education"]],
+  ["Werken met 3D, AR of interactieve beelden",["Thinglink","Merge Cube","Sketchfab","Minecraft Education"]]
+ ]},
+ {t:"Samenwerken & delen",d:[
+  ["Samen ideeën verzamelen",["Padlet","OneNote","Class Notebook","Teams","Wakelet","Mindmeister","Mentimeter","Wooclap"]],
+  ["Samen aan één bestand werken",["Word","PowerPoint","Excel","OneNote","Class Notebook","Teams","OneDrive"]],
+  ["Bestanden en links delen",["OneDrive","Teams","Smartschool","Wakelet","Symbaloo","Padlet"]],
+  ["Communiceren met leerlingen, collega's of ouders",["Smartschool","Teams","Outlook","Questi"]]
+ ]},
+ {t:"Ondersteunen & differentiëren",d:[
+  ["Teksten laten voorlezen en leesbaar maken",["Insluitende lezer","Edge","alinea","Leescoach","Smart Symbols"]],
+  ["Oefenen op eigen tempo",["bingel","Kabas","Scoodle","Quizlet","StudyGo","Automatus","Typ10","Leescoach","Fonemi","TinyTap"]],
+  ["Lezen en taal stimuleren",["Leescoach","Klaslezen","Fundels","Fonemi","BookCreator","Insluitende lezer","Smart Symbols"]],
+  ["Opzoeken en informatie verwerken",["Edge","Zoekcoach","Copilot","NotebookLM","Wikipedia","Symbaloo","YouTube","Pinterest"]],
+  ["Hulp van AI bij lesvoorbereiding",["Copilot","NotebookLM","Gemini","ChatGPT","Claude","Gamma.app","Bing Chat"]],
+  ["Structuur en rust in de klas",["Classroomscreen","Classroomcloud","Smart Symbols","Prowise","Reflect"]]
+ ]}
+];
+let TAB=0,GOAL=null;
+function bestRing(n){const r=SPOTS[W].filter(s=>s[0]===n).map(s=>ORDER.indexOf(s[5]));return r.length?Math.min(...r):99}
+function advice(g){
+  const list=DOELEN.flatMap(x=>x.d).find(d=>d[0]===g)?.[1]||[];
+  return list.map((n,i)=>({n,i,r:bestRing(n)})).filter(x=>x.r<99&&!ARCH.has(x.n)).sort((a,b)=>a.r-b.r||a.i-b.i).map(x=>x.n);
+}
+function renderAdvies(){
+  $("#tabs").innerHTML=DOELEN.map((x,i)=>`<button data-tab="${i}" aria-pressed="${i===TAB}">${esc(x.t)}</button>`).join("");
+  $("#goals").innerHTML=DOELEN[TAB].d.map(([g])=>`<button data-goal="${esc(g)}" aria-pressed="${g===GOAL}">${esc(g)}</button>`).join("");
+  const res=$("#res");
+  if(!GOAL){res.hidden=true;return}
+  const adv=advice(GOAL);res.hidden=false;
+  res.innerHTML=adv.length?`<p>Aanbevolen op het ${W}-wiel, sterk ondersteunde tools eerst. Ze lichten ook op in het wiel.</p>
+   <ul>${adv.map(n=>{const r=ORDER[bestRing(n)];return `<li><button data-open="${esc(n)}" title="${esc(RING[r].t)}"><span class="dot r-${r}"></span>${esc(n)}</button></li>`}).join("")}</ul>
+   <button class="wis" id="wis">Advies wissen</button>`
+   :`<p>Voor dit doel staan geen tools op het ${W}-wiel. Kijk eens op het ${W==="SO"?"BaO":"SO"}-wiel.</p><button class="wis" id="wis">Advies wissen</button>`;
+  $("#wis").onclick=()=>{GOAL=null;renderAdvies();find()};
+}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){TAB=+b.dataset.tab;renderAdvies()}});
+$("#goals").addEventListener("click",e=>{const b=e.target.closest("[data-goal]");if(b){GOAL=GOAL===b.dataset.goal?null:b.dataset.goal;q.value="";renderAdvies();find()}});
+$("#res").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b){show(b.dataset.open);if(innerWidth<=900)panel.scrollIntoView({behavior:"smooth",block:"start"})}});
+
 function find(){
   const t=q.value.trim().toLowerCase();
   wheel.classList.toggle("searching",!!t);
   let hits=new Set();
+  const adv=!t&&GOAL?new Set(advice(GOAL)):null;
   for(const b of wheel.querySelectorAll(".spot")){
-    const h=!!t&&b.dataset.n.toLowerCase().includes(t);
+    const h=t?b.dataset.n.toLowerCase().includes(t):!!adv&&adv.has(b.dataset.n);
     b.classList.toggle("hit",h);if(h)hits.add(b.dataset.n);
   }
+  if(!t&&GOAL)return [...hits];
   $("#cnt").textContent=t?(hits.size?hits.size+" gevonden":"niets gevonden"):"";
   return [...hits];
 }
@@ -430,6 +544,19 @@ function sethash(){const h=W.toLowerCase()+(VC?"-vibecode":"");if(location.hash.
 function readhash(){const h=location.hash.slice(1);W=h.startsWith("bao")?"BaO":"SO";VC=h.endsWith("-vibecode")}
 window.addEventListener("hashchange",()=>{const w=W,v=VC;readhash();if(w!==W||v!==VC)render()});
 readhash();
+
+function renderArch(){
+  const list=[...ARCH.values()].sort((a,b)=>(b.jaar||"").localeCompare(a.jaar||"")||a.n.localeCompare(b.n,"nl",{sensitivity:"base"}));
+  $("#archlist").innerHTML=list.length?`<div class="arc">${list.map(a=>`<article><h3>${esc(a.n)}</h3>
+    <p>${a.jaar?`Gearchiveerd in ${esc(a.jaar)}`:"Schooljaar niet ingevuld"}</p>
+    ${a.reden?`<p>Reden: ${esc(a.reden)}</p>`:""}
+    ${a.url?`<a class="go" href="${esc(a.url)}" target="_blank" rel="noopener">Materiaal op RembertPRO ↗</a>`:""}</article>`).join("")}</div>`
+    :`<p class="empty">Er zijn nog geen gearchiveerde apps. Valt een tool weg uit de lijst van RembertPRO of van het wiel, dan verschijnt hij hier.</p>`;
+  const withLink=[...WHEELNAMES].filter(n=>n in TOOLS).length;
+  $("#check").textContent=`Controle: ${WHEELNAMES.size} tools op de wielen, waarvan ${withLink} met een link naar RembertPRO. ${ARCH.size} ${ARCH.size===1?"app":"apps"} in het archief.`;
+}
+$("#toarch").onclick=()=>$("#archief").scrollIntoView({behavior:"smooth",block:"start"});
+renderArch();
 render();
 }
 </script>
