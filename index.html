@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppWheel Sint-Rembert</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: helder, collegiaal, schoolbreed naslagwerk
+   IDEA: het eigen AppWheel van de scholengroep, nu als klikbaar wiel
+   PICTURE: het wiel zelf, groot, met een infokaart ernaast
+   COLOUR and TYPE: navy #06038d van de rand, limoen #95d600 als accent; Lexend
+   LAYOUT: kop met SO/BaO-keuze, wiel + kaart, daaronder het volledige overzicht */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5fb,#0b0a2e);--card:light-dark(#fff,#16154a);--ink:light-dark(#14133a,#eceefe);--mute:light-dark(#575a7a,#a9abd0);--navy:#06038d;--lime:#95d600;--line:light-dark(#dfe1ef,#2b2a66);--focus:light-dark(#06038d,#c8f05a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--navy);color:#fff;padding:20px max(4vw,16px) 18px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(24px,3.4vw,36px);font-weight:700}
+.top h1 span{color:var(--lime)}
+.top p{margin:4px 0 0;color:#c9cbf2;font-size:15px}
+.seg{display:flex;background:#ffffff1a;border-radius:999px;padding:4px}
+.seg button{border:0;background:none;color:#fff;padding:10px 22px;min-height:44px;border-radius:999px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--lime);color:#0b0a2e}
+</style>
+<header class="top">
+  <div>
+    <h1>AppWheel <span id="lvl">2728 SO</span></h1>
+    <p>Scholengroep Sint-Rembert · klik op een tool voor de infokaart</p>
+  </div>
+  <div class="seg" role="group" aria-label="Kies het wiel">
+    <button id="b-so" aria-pressed="true" data-w="SO">Secundair (SO)</button>
+    <button id="b-bao" aria-pressed="false" data-w="BaO">Basis (BaO)</button>
+  </div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:clamp(16px,3vw,36px);padding:clamp(16px,3vw,36px) max(4vw,16px);max-width:1320px;margin:0 auto;align-items:start}
+.wheelcol{display:grid;gap:14px}
+.find{display:flex;gap:10px;align-items:center}
+.find input{flex:1;font:inherit;font-size:16px;padding:11px 14px;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.find small{color:var(--mute);white-space:nowrap}
+.vcbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.vcbar button{border:1.5px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:8px 16px;cursor:pointer;font-weight:500}
+.vcbar button:hover{border-color:var(--navy)}
+.vcbar span{color:var(--mute);font-size:15px}
+[hidden]{display:none!important}
+.wheel{position:relative;aspect-ratio:1;width:100%;max-width:820px;margin:0 auto}
+.wheel img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
+.spot{position:absolute;border:0;background:transparent;border-radius:7px;cursor:pointer;padding:0;transition:box-shadow .15s,background .15s}
+.spot:hover{background:#ffffff40;box-shadow:0 0 0 2px var(--navy)}
+.spot.same{box-shadow:0 0 0 3px var(--lime),0 0 0 5px var(--navy);background:#ffffff33}
+.spot.sel{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--navy);background:#ffffff4d}
+.spot.hit{box-shadow:0 0 0 3px var(--lime),0 0 0 5px var(--navy);background:#ffffff4d;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px var(--lime),0 0 0 8px var(--navy)}}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="main">
+  <section class="wheelcol" aria-label="Het wiel">
+    <div class="vcbar" id="vcbar" hidden><button id="back">← Terug naar het AppWheel</button><span>Je bekijkt het VibeCode-wiel</span></div>
+    <div class="find" id="findbar">
+      <input id="q" type="search" placeholder="Zoek een tool, bv. Padlet" aria-label="Zoek een tool" autocomplete="off">
+      <small id="cnt"></small>
+    </div>
+    <div class="wheel" id="wheel">
+      <img id="wimg" src="so.webp" alt="AppWheel met tools per taak en per ondersteuningsniveau">
+    </div>
+  </section>
+
+<style>
+.panel{background:var(--card);border-radius:18px;border:1px solid var(--line);padding:22px;position:sticky;top:16px;display:grid;gap:14px}
+.panel h2{font-size:30px}
+.panel .hint{color:var(--mute);margin:0}
+.badge{display:inline-flex;align-items:center;gap:8px;font-weight:500;font-size:14px;padding:6px 12px;border-radius:999px;background:light-dark(#eef0fb,#25246a)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.r-sterk{background:#06038d}.r-beperkt{background:#5a7fc0}.r-inspirerend{background:#b9c7e6;border:1px solid #6d7fb0}.r-kern{background:var(--lime)}
+.panel h3{font-size:13px;color:var(--mute);font-weight:500;margin-bottom:6px}
+.panel p{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:14px;font-weight:500;padding:6px 12px;border-radius:8px;background:var(--c,transparent);color:var(--t,inherit);border:1px solid var(--c,var(--line))}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;background:var(--navy);color:#fff;text-decoration:none;font-weight:500;padding:10px 16px}
+.go:hover{background:#0f0bb8}
+.go.off{background:light-dark(#e7e8f2,#25246a);color:var(--mute);cursor:default}
+.x{justify-self:end;border:0;background:none;cursor:pointer;color:var(--mute);min-height:36px;padding:0 6px;font-size:14px}
+.legend{display:grid;gap:10px;font-size:14px;color:var(--mute)}
+.legend b{color:var(--ink);font-weight:500}
+.legend div{display:flex;gap:10px;align-items:flex-start}.legend .dot{margin-top:5px}
+@media(max-width:900px){.panel{position:static}}
+</style>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</main>
+
+<style>
+.all{max-width:1320px;margin:0 auto;padding:0 max(4vw,16px) 48px}
+.all h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:6px}
+.all>p{color:var(--mute);margin:0 0 20px}
+.rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.ring{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.ring h3{font-size:18px;display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.ring ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.ring li button{border:1px solid var(--line);background:none;border-radius:8px;padding:7px 11px;min-height:40px;cursor:pointer;font-size:15px}
+.ring li button:hover{border-color:var(--navy)}
+.foot{color:var(--mute);font-size:13px;max-width:1320px;margin:0 auto;padding:0 max(4vw,16px) 32px}
+@media print{
+  body{background:#fff;color:#000}
+  .top{background:none;color:#000;padding:0 0 8px}.top p{color:#333}.seg,.find,.panel,.x{display:none}
+  .main{display:block;padding:0}.wheel{max-width:16cm}
+  .all{padding:0;break-before:page}.ring{break-inside:avoid;border-color:#bbb}
+  .ring li button{border-color:#bbb;min-height:0;padding:3px 7px}
+}
+</style>
+<section class="all" id="all" aria-labelledby="all-h">
+  <h2 id="all-h">Alle tools op dit wiel</h2>
+  <p>Per ondersteuningsniveau, alfabetisch. Klik een naam om de infokaart te openen.</p>
+  <div class="rings" id="rings"></div>
+</section>
+<p class="foot">AppWheel Scholengroep Sint-Rembert · © Scholengroep Sint-Rembert – Annelies Croene | CC BY-NC-SA 4.0. Productnamen en logo's zijn eigendom van hun respectieve merkhouders en vallen niet onder deze licentie.</p>
+
+<script>
+{
+const SPOTS={"SO":[["Edge",35.41,37.46,3.16,4.84,"sterk","Opzoeken"],["Gemini",38.46,27.11,5.5,4.2,"beperkt","Opzoeken"],["Gemini",58.76,73.71,5.48,4.2,"beperkt","Ondersteunen"],["Copilot",51.29,64.33,3.78,4.2,"sterk","Ondersteunen"],["Copilot",45.07,31.51,4.15,4.65,"sterk","Opzoeken"],["Wakelet",13.65,39.1,4.54,4.88,"inspirerend","Samenwerken"],["Wakelet",28.32,18.56,4.54,4.88,"inspirerend","Opzoeken"],["Wakelet",50.39,81.97,4.56,4.89,"inspirerend","Ondersteunen"],["Forms",70.28,39.73,2.89,3.74,"beperkt","Evalueren"],["Claude",36.31,14.75,4.61,3.99,"inspirerend","Opzoeken"],["Claude",54.68,83.6,4.61,3.97,"inspirerend","Ondersteunen"],["LessonUp",58.4,14.75,5.32,4.7,"inspirerend","Lesgeven & leren"],["Quizlet",68.65,75.53,4.36,5.11,"inspirerend","Ondersteunen"],["ChatGPT",63.32,28.62,4.18,3.07,"beperkt","Lesgeven & leren"],["ChatGPT",35.41,29.38,4.2,3.09,"beperkt","Opzoeken"],["ChatGPT",51.29,74.2,4.2,3.07,"beperkt","Ondersteunen"],["Excel",39.61,57.71,3.03,4.33,"sterk","Uitvoeren"],["Excel",60.69,51.65,3.03,4.33,"sterk","Evalueren"],["Word",41.88,59.82,4.41,3.67,"sterk","Uitvoeren"],["Word",62.18,38.05,4.41,3.67,"sterk","Lesgeven & leren"],["Sketchfab",72.23,71.77,5.46,4.36,"inspirerend","Ondersteunen"],["Sketchfab",23.97,21.77,5.44,4.34,"inspirerend","Opzoeken"],["Thinglink",75.99,28.51,6.19,4.63,"inspirerend","Lesgeven & leren"],["Thinglink",63.51,78.42,6.19,4.63,"inspirerend","Ondersteunen"],["Thinglink",40.76,14.13,6.19,4.61,"inspirerend","Opzoeken"],["OneDrive",31.67,50.02,4.31,3.55,"sterk","Samenwerken"],["OBS",62.78,59.72,2.22,3.3,"sterk","Ondersteunen"],["Merge Cube",36.31,22.98,6.19,3.76,"beperkt","Opzoeken"],["Socrative",82.27,53.6,4.84,4.18,"inspirerend","Evalueren"],["Socrative",67.91,19.24,4.86,4.18,"inspirerend","Lesgeven & leren"],["YouTube",27.89,29.17,3.55,3.28,"beperkt","Opzoeken"],["YouTube",64.15,73.1,3.55,3.28,"beperkt","Ondersteunen"],["Padlet",19.72,69.11,4.01,4.7,"inspirerend","Uitvoeren"],["Padlet",45.82,13.26,4.01,4.7,"inspirerend","Opzoeken"],["Padlet",16.29,33.85,4.01,4.7,"inspirerend","Samenwerken"],["Padlet",82.27,38.94,4.01,4.72,"inspirerend","Evalueren"],["BookWidgets",63.16,42.27,5.96,3.63,"sterk","Evalueren"],["BookWidgets",57.22,39.79,5.94,3.63,"sterk","Lesgeven & leren"],["BookWidgets",57.78,61.33,5.94,3.62,"sterk","Ondersteunen"],["H5P",46.44,83.3,2.78,3.94,"inspirerend","Uitvoeren"],["Insluitende lezer",49.66,70.2,7.73,3.49,"beperkt","Ondersteunen"],["Actionbound",18.56,29.38,5.43,3.19,"inspirerend","Opzoeken"],["Actionbound",22.46,73.03,5.43,3.17,"inspirerend","Uitvoeren"],["Actionbound",12.41,44.7,5.43,3.17,"inspirerend","Samenwerken"],["Soundtrap",36.19,80.99,4.86,3.09,"inspirerend","Uitvoeren"],["Symbaloo",31.42,25.21,5.41,4.26,"beperkt","Opzoeken"],["Symbaloo",61.17,65.64,5.43,4.26,"beperkt","Ondersteunen"],["PowerPoint",34.88,59.82,4.59,3.01,"sterk","Uitvoeren"],["StudyGo",57.68,79.72,4.17,4.13,"inspirerend","Ondersteunen"],["Bing Chat",43.21,21.9,4.18,3.78,"beperkt","Opzoeken"],["Pinterest",21.06,25.53,4.66,4.02,"inspirerend","Opzoeken"],["Genially",50.9,25.21,4.38,4.06,"beperkt","Lesgeven & leren"],["Genially",70.59,65.62,4.38,4.06,"beperkt","Ondersteunen"],["Genially",45.46,76.56,4.38,4.06,"beperkt","Uitvoeren"],["PowerPoint",50.74,36.93,5.48,3.6,"sterk","Lesgeven & leren"],["Wooclap",50.0,12.15,4.8,4.41,"inspirerend","Lesgeven & leren"],["Formative",82.38,48.3,5.66,4.41,"inspirerend","Evalueren"],["Formative",62.87,16.29,5.66,4.41,"inspirerend","Lesgeven & leren"],["Smartschool",42.04,48.78,7.8,4.82,"kern",""],["Mindmeister",30.53,78.17,5.76,4.04,"inspirerend","Uitvoeren"],["Sway",51.54,20.43,3.53,4.4,"beperkt","Lesgeven & leren"],["Teams",32.29,54.45,3.39,3.87,"sterk","Samenwerken"],["Teams",55.32,63.81,3.39,3.88,"sterk","Ondersteunen"],["Leescoach",28.65,69.47,4.61,3.03,"beperkt","Uitvoeren"],["VibeCode",46.86,54.79,5.73,3.83,"kern",""],["Classroomcloud",60.0,45.98,8.12,3.95,"sterk","Evalueren"],["Reflect",66.97,68.79,3.37,3.97,"beperkt","Ondersteunen"],["Nearpod",76.49,68.97,4.84,4.11,"inspirerend","Ondersteunen"],["Nearpod",80.09,34.93,4.82,4.11,"inspirerend","Evalueren"],["Nearpod",54.15,14.63,4.84,4.11,"inspirerend","Lesgeven & leren"],["Classroomscreen",58.76,79.77,8.03,4.95,"inspirerend","Ondersteunen"],["Teams",50.74,31.86,3.85,4.4,"sterk","Lesgeven & leren"],["GeoGebra",44.8,64.29,5.64,4.61,"sterk","Uitvoeren"],["GeoGebra",44.04,36.19,5.62,4.61,"sterk","Opzoeken"],["PollEverywhere",79.98,57.77,7.13,3.95,"inspirerend","Evalueren"],["PollEverywhere",70.83,21.51,7.15,3.95,"inspirerend","Lesgeven & leren"],["Prowise",54.66,33.72,4.06,4.01,"sterk","Lesgeven & leren"],["Kahoot",64.72,49.4,3.97,3.92,"sterk","Evalueren"],["Class Notebook",54.98,27.04,7.8,3.4,"beperkt","Lesgeven & leren"],["Class Notebook",29.93,30.92,7.78,3.4,"beperkt","Opzoeken"],["Class Notebook",42.2,69.95,7.8,3.4,"beperkt","Uitvoeren"],["Class Notebook",19.72,41.4,7.8,3.4,"beperkt","Samenwerken"],["Zoekcoach",28.53,34.2,4.84,4.33,"beperkt","Opzoeken"],["Outlook",45.3,59.75,4.7,5.09,"sterk","Uitvoeren"],["Clipchamp",25.87,65.89,5.09,3.44,"beperkt","Uitvoeren"],["Clipchamp",60.94,69.65,5.07,3.42,"beperkt","Ondersteunen"],["NotebookLM",65.48,62.96,5.3,4.06,"beperkt","Ondersteunen"],["NotebookLM",43.37,26.37,5.28,4.06,"beperkt","Opzoeken"],["Microsoft",50.76,48.05,6.76,5.98,"kern",""],["Gamma.app",61.12,23.46,6.37,4.98,"beperkt","Lesgeven & leren"],["OneNote",55.2,75.02,4.38,4.43,"beperkt","Ondersteunen"],["OneNote",18.74,45.28,5.25,5.32,"beperkt","Samenwerken"],["OneNote",36.31,66.91,5.25,5.34,"beperkt","Uitvoeren"],["Powtoon",26.33,76.65,4.65,3.81,"inspirerend","Uitvoeren"],["Powtoon",73.35,25.43,4.63,3.81,"inspirerend","Lesgeven & leren"],["OneNote",55.48,20.83,5.57,5.66,"beperkt","Lesgeven & leren"],["CapCut",41.61,72.55,4.56,4.95,"beperkt","Uitvoeren"],["CapCut",56.1,68.01,4.54,4.95,"beperkt","Ondersteunen"],["Mentimeter",82.39,43.69,5.51,4.7,"inspirerend","Evalueren"],["Canva",24.24,31.9,5.44,5.43,"beperkt","Opzoeken"],["Canva",58.26,34.33,5.43,5.44,"sterk","Lesgeven & leren"],["Canva",38.0,61.51,5.43,5.43,"sterk","Uitvoeren"],["Canva",30.46,43.48,5.43,5.44,"sterk","Samenwerken"],["alinea",56.74,56.76,5.12,4.59,"sterk","Ondersteunen"]],"BaO":[["Edge",45.25,32.84,3.32,5.09,"sterk","Opzoeken"],["Wakelet",50.76,82.46,3.17,3.4,"inspirerend","Ondersteunen"],["Wakelet",29.73,19.26,4.47,4.8,"inspirerend","Opzoeken"],["Wakelet",14.22,39.61,4.47,4.79,"inspirerend","Samenwerken"],["Forms",70.35,40.59,3.12,4.04,"beperkt","Evalueren"],["Quizlet",67.91,76.03,4.29,5.02,"inspirerend","Ondersteunen"],["LessonUp",59.38,16.22,5.69,5.04,"inspirerend","Lesgeven & leren"],["Fonemi",50.89,27.3,3.32,3.17,"beperkt","Lesgeven & leren"],["Thinglink",77.18,29.29,4.7,3.51,"inspirerend","Lesgeven & leren"],["Excel",39.27,57.43,2.98,4.26,"sterk","Uitvoeren"],["Excel",60.3,52.45,2.98,4.27,"sterk","Evalueren"],["Word",41.79,61.08,4.36,3.6,"sterk","Uitvoeren"],["Word",55.9,35.62,4.34,3.62,"sterk","Lesgeven & leren"],["OBS",58.74,57.93,2.02,2.98,"sterk","Ondersteunen"],["Sketchfab",71.93,72.93,5.37,4.29,"inspirerend","Ondersteunen"],["Sketchfab",24.98,22.0,5.37,4.29,"inspirerend","Opzoeken"],["Thinglink",39.73,15.05,6.08,4.56,"inspirerend","Opzoeken"],["Thinglink",62.07,79.02,6.08,4.56,"inspirerend","Ondersteunen"],["OneDrive",31.49,49.27,4.13,3.4,"sterk","Samenwerken"],["BookCreator",24.79,65.16,5.85,3.56,"beperkt","Uitvoeren"],["Merge Cube",34.79,28.58,6.08,3.71,"beperkt","Opzoeken"],["Socrative",81.9,54.7,4.79,4.11,"inspirerend","Evalueren"],["Socrative",69.02,21.52,4.79,4.11,"inspirerend","Lesgeven & leren"],["YouTube",54.84,75.51,3.49,3.23,"beperkt","Ondersteunen"],["YouTube",35.28,24.1,3.48,3.24,"beperkt","Opzoeken"],["BookWidgets",57.25,40.96,5.07,3.09,"sterk","Lesgeven & leren"],["BookWidgets",63.35,49.15,5.05,3.09,"sterk","Evalueren"],["BookWidgets",55.51,63.14,5.07,3.09,"sterk","Ondersteunen"],["Padlet",82.02,39.45,3.95,4.63,"inspirerend","Evalueren"],["Padlet",20.44,68.76,3.95,4.63,"inspirerend","Uitvoeren"],["Padlet",45.92,13.71,3.95,4.65,"inspirerend","Opzoeken"],["Padlet",16.05,34.73,3.94,4.63,"inspirerend","Samenwerken"],["Soundtrap",30.35,79.56,4.77,3.05,"inspirerend","Uitvoeren"],["Run Marco",36.81,68.12,4.61,2.85,"beperkt","Uitvoeren"],["Insluitende lezer",54.06,70.41,7.98,3.62,"beperkt","Ondersteunen"],["H5P",45.8,82.66,3.09,4.4,"inspirerend","Uitvoeren"],["Symbaloo",39.59,26.79,5.34,4.18,"beperkt","Opzoeken"],["Symbaloo",59.82,68.1,5.34,4.18,"beperkt","Ondersteunen"],["Scoodle",71.08,31.74,4.79,4.7,"beperkt","Lesgeven & leren"],["Scoodle",75.37,40.94,4.79,4.72,"beperkt","Evalueren"],["PowerPoint",59.7,37.71,4.82,3.17,"sterk","Lesgeven & leren"],["PowerPoint",34.93,60.05,4.8,3.16,"sterk","Uitvoeren"],["Genially",65.16,32.78,4.31,4.01,"beperkt","Lesgeven & leren"],["Genially",44.73,76.15,4.31,3.99,"beperkt","Uitvoeren"],["Genially",70.2,65.6,4.31,3.99,"beperkt","Ondersteunen"],["Wooclap",50.62,14.01,4.73,4.34,"inspirerend","Lesgeven & leren"],["Formative",64.26,18.67,5.59,4.36,"inspirerend","Lesgeven & leren"],["Formative",81.72,49.56,5.59,4.34,"inspirerend","Evalueren"],["Pinterest",21.35,26.74,5.0,4.33,"inspirerend","Opzoeken"],["TinyTap",74.86,27.82,3.28,3.01,"inspirerend","Lesgeven & leren"],["Automatus",62.66,24.88,6.44,4.41,"beperkt","Lesgeven & leren"],["Mindmeister",34.66,79.56,5.82,4.1,"inspirerend","Uitvoeren"],["Sway",55.0,25.46,3.48,4.33,"beperkt","Lesgeven & leren"],["Classroomscreen",57.25,80.46,6.29,3.88,"inspirerend","Ondersteunen"],["Typ10",25.8,69.22,7.73,3.44,"beperkt","Uitvoeren"],["Leescoach",63.65,72.36,4.52,2.98,"beperkt","Ondersteunen"],["Leescoach",33.88,69.31,4.54,2.96,"beperkt","Uitvoeren"],["VibeCode",47.15,56.08,5.64,3.78,"kern",""],["Questi",43.4,49.66,4.41,5.39,"kern",""],["Reflect",66.52,67.68,3.32,3.9,"beperkt","Ondersteunen"],["Class Notebook",53.35,29.77,5.69,2.48,"beperkt","Lesgeven & leren"],["Nearpod",80.05,35.04,4.77,4.04,"inspirerend","Evalueren"],["Nearpod",75.41,68.99,4.75,4.04,"inspirerend","Ondersteunen"],["Nearpod",55.21,15.55,4.77,4.06,"inspirerend","Lesgeven & leren"],["Teams",32.52,43.97,3.58,4.11,"sterk","Samenwerken"],["Teams",50.34,37.15,3.6,4.11,"sterk","Lesgeven & leren"],["Teams",50.89,61.38,3.58,4.11,"sterk","Ondersteunen"],["Prowise",54.34,38.67,3.51,3.49,"sterk","Lesgeven & leren"],["PollEverywhere",79.33,58.58,7.02,3.88,"inspirerend","Evalueren"],["PollEverywhere",71.93,23.85,7.04,3.88,"inspirerend","Lesgeven & leren"],["Kahoot",64.29,43.26,3.56,3.53,"sterk","Evalueren"],["Class Notebook",43.12,70.48,6.79,2.96,"beperkt","Uitvoeren"],["Class Notebook",26.68,29.34,7.27,3.17,"beperkt","Opzoeken"],["Class Notebook",20.02,41.7,7.64,3.35,"beperkt","Samenwerken"],["Outlook",45.71,60.59,3.99,4.33,"sterk","Uitvoeren"],["Zoekcoach",31.61,25.18,4.75,4.26,"beperkt","Opzoeken"],["Clipchamp",59.04,74.24,5.0,3.37,"beperkt","Ondersteunen"],["Clipchamp",35.6,72.98,5.0,3.39,"beperkt","Uitvoeren"],["NotebookLM",65.3,63.3,5.21,4.01,"beperkt","Ondersteunen"],["NotebookLM",44.02,20.23,5.21,3.99,"beperkt","Opzoeken"],["Microsoft",50.99,49.26,6.65,5.89,"kern",""],["CapCut",33.3,64.66,3.87,4.18,"beperkt","Uitvoeren"],["Powtoon",40.18,81.05,4.72,3.87,"inspirerend","Uitvoeren"],["CapCut",49.63,70.74,4.49,4.88,"beperkt","Ondersteunen"],["Mentimeter",82.11,44.27,5.43,4.61,"inspirerend","Evalueren"],["Klaslezen",36.61,69.56,9.43,5.32,"beperkt","Uitvoeren"],["Kabas",58.42,27.87,4.7,5.44,"beperkt","Lesgeven & leren"],["Kabas",76.95,48.63,4.7,5.44,"beperkt","Evalueren"],["Canva",44.38,24.36,5.35,5.34,"beperkt","Opzoeken"],["Scratch",41.03,75.12,4.4,4.4,"beperkt","Uitvoeren"],["Canva",50.32,32.04,5.35,5.34,"sterk","Lesgeven & leren"],["Canva",44.59,64.22,5.35,5.35,"sterk","Uitvoeren"],["Canva",31.56,52.96,5.34,5.34,"sterk","Samenwerken"],["Minecraft Education",28.56,62.78,7.18,2.57,"beperkt","Uitvoeren"],["micro:bit",31.35,72.36,5.07,2.41,"beperkt","Uitvoeren"],["bingel",63.4,29.36,7.84,3.32,"beperkt","Lesgeven & leren"],["bingel",70.57,46.19,7.85,3.32,"beperkt","Evalueren"],["Smart Symbols",78.85,63.97,6.06,2.02,"inspirerend","Evalueren"],["CodeAI",22.36,73.74,13.63,7.16,"inspirerend","Uitvoeren"],["Fundels",58.74,22.8,4.04,4.04,"beperkt","Lesgeven & leren"],["alinea",50.69,64.66,5.02,4.52,"sterk","Ondersteunen"],["Wikipedia",35.05,16.26,4.4,5.12,"inspirerend","Opzoeken"],["Wikipedia",54.36,84.04,2.87,3.33,"inspirerend","Ondersteunen"],["Plickers",51.22,20.71,3.92,3.92,"beperkt","Lesgeven & leren"]]};
+
+/* SharePoint-links per tool: vul de URL in tussen de aanhalingstekens.
+   Lege link = op de infokaart staat "Link volgt". Wil je per wiel een andere link,
+   gebruik dan bv. "Padlet|BaO" als sleutel; die gaat voor op "Padlet". */
+const LINKS={
+"Actionbound": "https://sintrembert.sharepoint.com/:f:/s/RembertPro/IgCfMoAaLsx8TIOSbX9-f_ltAXT_WVrPmOOuuHefGaja014?e=TMEYGX",
+"alinea": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Alinea",
+"Automatus": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Automatus",
+"Bing Chat": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Bingchat",
+"bingel": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Bingel",
+"BookCreator": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Bookcreator",
+"BookWidgets": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/BookWidgets",
+"Canva": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Canva",
+"CapCut": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Capcut",
+"ChatGPT": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/ChatGPT",
+"Class Notebook": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/ClassNotebook",
+"Classroomcloud": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Classroomcloud",
+"Classroomscreen": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Classroomscreen",
+"Claude": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/ClaudeAI",
+"Clipchamp": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Clipchamp",
+"CodeAI": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/CodeAI",
+"Copilot": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/CoPilot",
+"Edge": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Edge",
+"Excel": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Excel",
+"Fonemi": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Fonemi",
+"Formative": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Formative",
+"Forms": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Forms",
+"Fundels": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Fundels",
+"Gamma.app": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Gamma.app",
+"Gemini": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Gemini",
+"NotebookLM": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Gemini%20Notebook",
+"Genially": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Genially",
+"GeoGebra": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Geogebra",
+"H5P": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/H5P",
+"Insluitende lezer": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Insluitende%20lezer",
+"Kabas": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Kabas",
+"Kahoot": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Kahoot",
+"Klaslezen": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Klaslezen",
+"Leescoach": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Leescoach",
+"LessonUp": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/LessonUp",
+"Mentimeter": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Mentimeter",
+"Merge Cube": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Merge%20Cube",
+"micro:bit": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Microbit",
+"Microsoft": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Microsoft",
+"Mindmeister": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Mindmeister",
+"Minecraft Education": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Minecraft%20for%20education",
+"Nearpod": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Nearpod",
+"OBS": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/OBS",
+"OneDrive": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/OneDrive",
+"OneNote": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/OneNote",
+"Outlook": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Outlook",
+"Padlet": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Padlet",
+"Pinterest": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Pinterest",
+"Plickers": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Plickers",
+"PollEverywhere": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/PollEverywhere",
+"PowerPoint": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/PowerPoint",
+"Powtoon": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Powtoon",
+"Prowise": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Prowise",
+"Questi": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Questi",
+"Quizlet": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Quizlet",
+"Reflect": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Reflect",
+"Run Marco": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/RunMarco",
+"Scoodle": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Scoodle",
+"Scratch": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Scratch",
+"Sketchfab": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Sketchfab",
+"Smartschool": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Smartschool",
+"Smart Symbols": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Smartsymbols",
+"Socrative": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Socrative",
+"Soundtrap": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Soundtrap",
+"StudyGo": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/StudyGo",
+"Sway": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Sway",
+"Symbaloo": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Symbaloo",
+"Teams": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Teams",
+"Thinglink": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Thinglink",
+"TinyTap": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Tinytap",
+"Typ10": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Typ10",
+"VibeCode": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/VibeCode",
+"Wakelet": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Wakelet",
+"Wikipedia": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Wikipedia",
+"Wooclap": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Wooclap",
+"Word": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/Word",
+"YouTube": "https://sintrembert.sharepoint.com/sites/RembertPro/PRO/ICT/Schooltools%20en%20administratie/AppWheel/Bronmateriaal/YouTube",
+"Zoekcoach": "https://sintrembert.sharepoint.com/:f:/s/RembertPro/IgDLIgOkWaQGSaJhuSA62TMuATzMGT3KFd34qoWvKohTv54?e=tN4X1R"
+};
+
+const RING={
+  kern:{t:"Hart van het wiel",d:"De basis waar alles op steunt."},
+  sterk:{t:"Sterk ondersteund",d:"Binnencirkel. Voor deze tools zijn handleidingen, navormingen en licenties beschikbaar."},
+  beperkt:{t:"Beperkt ondersteund",d:"Middencirkel. Voor deze tools is een handleiding, een navorming of een licentie beschikbaar: één of twee van de drie vormen van ondersteuning."},
+  inspirerend:{t:"Inspirerend",d:"Buitencirkel. Deze tools worden aangereikt ter inspiratie. Er zijn beperkte handleidingen, navormingen of licenties."}
+};
+/* VibeCode-apps: één regel per app.
+   x,y,w,h = plaats op het wiel in % (links, boven, breedte, hoogte), seg = vak.
+   {n:"Naam",x:0,y:0,w:5,h:5,seg:"Opzoeken",by:"Gemaakt door",desc:"Waarvoor dient de app",app:"https://...",sp:"https://... SharePoint"} */
+const VCAPPS={SO:[],BaO:[]};
+let VC=false;
+
+const ORDER=["kern","sterk","beperkt","inspirerend"];
+const SEGCOL={"Opzoeken":["#6f995f","#000"],"Lesgeven & leren":["#74a0ca","#000"],"Evalueren":["#69abad","#000"],"Ondersteunen":["#544b6d","#fff"],"Uitvoeren":["#b56069","#000"],"Samenwerken":["#e0884a","#000"]};
+const chip=g=>{const c=SEGCOL[g]||[];return `<span class="chip"${c[0]?` style="--c:${c[0]};--t:${c[1]}"`:""}>${esc(g)}</span>`};
+const SEGS=["Opzoeken","Lesgeven & leren","Evalueren","Ondersteunen","Uitvoeren","Samenwerken"];
+
+const DESC={
+"Actionbound":"Interactieve speurtochten maken met opdrachten, quizvragen en GPS-posten op smartphone of tablet.",
+"alinea":"Ondersteunende lees- en schrijfsoftware van Lexima: teksten laten voorlezen en hulp bij schrijven.",
+"Automatus":"Oefenplatform om rekenfeiten te automatiseren.",
+"Bing Chat":"De AI-chat van Microsoft, intussen opgegaan in Copilot.",
+"bingel":"Digitaal oefenplatform bij de methodes van uitgeverij Van In.",
+"BookCreator":"Digitale boeken maken met tekst, tekeningen, geluid en video.",
+"BookWidgets":"Interactieve oefeningen, werkbladen en toetsen maken die (deels) automatisch verbeterd worden.",
+"Canva":"Ontwerpen maken: presentaties, posters, infografieken, video's en werkbladen.",
+"CapCut":"Video's monteren met effecten, ondertitels en muziek.",
+"ChatGPT":"AI-chatbot van OpenAI voor uitleg, teksten en ideeën. Volg de schoolafspraken rond AI en privacy.",
+"Class Notebook":"Klasnotitieblok in OneNote: een eigen ruimte per leerling, een gedeelde inhoudsbibliotheek en een samenwerkingsruimte.",
+"Classroomcloud":"Klasmanagement: de schermen van leerlingenlaptops opvolgen en sturen tijdens de les.",
+"Classroomscreen":"Scherm voor het digibord met widgets zoals timer, geluidsmeter, naamkiezer en werksymbolen.",
+"Claude":"AI-assistent van Anthropic voor uitleg, teksten en ideeën. Volg de schoolafspraken rond AI en privacy.",
+"Clipchamp":"Videobewerker van Microsoft, in de browser.",
+"CodeAI":"Lessen programmeren en AI-geletterdheid (voorheen Code.org).",
+"Copilot":"AI-assistent van Microsoft, te gebruiken met je schoolaccount.",
+"Edge":"Webbrowser van Microsoft, met onder meer de Insluitende lezer ingebouwd.",
+"Excel":"Rekenbladen, tabellen en grafieken.",
+"Fonemi":"Ondersteunt het oefenen van fonemisch bewustzijn en beginnende geletterdheid op een speelse manier.",
+"Fundels":"Biedt digitale prentenboeken en leesactiviteiten die leesmotivatie, taalontwikkeling en leesbegrip ondersteunen.",
+"Klaslezen":"Ondersteunt digitaal lezen in de klas en geeft leerlingen toegang tot een passend aanbod van boeken.",
+"Smart Symbols":"Maakt taal en communicatie visueel toegankelijker met pictogrammen, bijvoorbeeld ter ondersteuning van instructies, routines en woordenschat.",
+"Formative":"Opdrachten en toetsen live afnemen en het werk van leerlingen in realtime volgen.",
+"Forms":"Enquêtes, quizzen en toetsen maken in Microsoft 365.",
+"Gamma.app":"AI-tool die presentaties, documenten en webpagina's opmaakt vanuit een tekst of idee.",
+"Gemini":"AI-assistent van Google. Volg de schoolafspraken rond AI en privacy.",
+"Genially":"Interactieve presentaties, infografieken en escape games.",
+"GeoGebra":"Wiskunde: meetkunde, grafieken, algebra en 3D.",
+"H5P":"Interactieve leerinhoud maken, zoals video's met vragen en sleepoefeningen.",
+"Insluitende lezer":"Microsoft-tool die tekst voorleest en leesbaarder maakt (lettergrootte, lettergrepen, focus op de regel).",
+"Kabas":"Digitaal leerplatform bij de methodes van uitgeverij die Keure.",
+"Kahoot":"Quizspel voor de hele klas, live of als huiswerk.",
+"Leescoach":"Leescoach van Microsoft: persoonlijke leesoefeningen met feedback op het voorlezen.",
+"LessonUp":"Interactieve lessen bouwen met dia's, vragen en video's.",
+"Mentimeter":"Live peilingen, woordwolken en quizvragen tijdens de les.",
+"Merge Cube":"Een kubus die via augmented reality 3D-objecten in je hand toont.",
+"micro:bit":"Kleine programmeerbare computer om te leren programmeren en maken.",
+"Microsoft":"De Microsoft 365-omgeving van de school.",
+"Mindmeister":"Online mindmaps maken, ook samen.",
+"Minecraft Education":"Educatieve versie van Minecraft om te bouwen, samenwerken en programmeren.",
+"Nearpod":"Interactieve lessen die leerlingen op hun eigen toestel volgen, met vragen en activiteiten.",
+"NotebookLM":"AI-notitieboek van Google dat werkt met je eigen bronnen: samenvatten, vragen stellen, overzichten maken.",
+"OBS":"OBS Studio: schermopnames en livestreams maken.",
+"OneDrive":"Bestanden opslaan en delen in de cloud van Microsoft 365.",
+"OneNote":"Digitaal notitieblok voor notities, cursussen en planning.",
+"Outlook":"E-mail en agenda van Microsoft 365.",
+"Padlet":"Digitale prikborden om ideeën, werk en links samen te verzamelen.",
+"Pinterest":"Inspiratie en ideeën verzamelen op borden.",
+"Plickers":"Snelle peilingen met papieren antwoordkaartjes: leerlingen hebben geen toestel nodig, de leerkracht scant.",
+"PollEverywhere":"Live peilingen en vragen via smartphone of laptop.",
+"PowerPoint":"Presentaties maken in Microsoft 365.",
+"Powtoon":"Korte animatiefilmpjes en uitlegvideo's maken.",
+"Prowise":"Prowise Presenter: lesmateriaal maken en presenteren op het digibord.",
+"Questi":"Platform voor leerlingvolging, rapporten en planning.",
+"Quizlet":"Leerstof inoefenen met flashcards en spelletjes.",
+"Reflect":"Reflect van Microsoft: korte check-ins over hoe leerlingen zich voelen.",
+"Run Marco":"Spelenderwijs leren programmeren met blokken.",
+"Scoodle":"Digitaal leerplatform bij de methodes van uitgeverij Plantyn.",
+"Scratch":"Programmeren met blokken: verhalen, spelletjes en animaties maken.",
+"Sketchfab":"3D-modellen bekijken en verkennen.",
+"Smartschool":"Het digitale leerplatform en communicatiekanaal van de school.",
+"Socrative":"Snelle quizzen en exit tickets met directe resultaten.",
+"Soundtrap":"Online muziek en podcasts opnemen en bewerken, ook samen.",
+"StudyGo":"Woordjes en leerstof inoefenen.",
+"Sway":"Interactieve verhalen, nieuwsbrieven en presentaties in Microsoft 365.",
+"Symbaloo":"Overzichtelijke startpagina met tegels die naar websites linken.",
+"Teams":"Samenwerken, lesgeven en communiceren in klasteams.",
+"Thinglink":"Afbeeldingen en 360°-beelden interactief maken met klikbare punten.",
+"TinyTap":"Interactieve lesjes en spelletjes maken voor jonge kinderen.",
+"Typ10":"Online typcursus om blind te leren typen.",
+"Wakelet":"Links, video's en documenten verzamelen en ordenen in collecties.",
+"Wikipedia":"De vrije online encyclopedie.",
+"Wooclap":"Interactieve vragen tijdens de les, beantwoord via smartphone of laptop.",
+"Word":"Teksten schrijven en opmaken in Microsoft 365.",
+"YouTube":"Video's bekijken en delen.",
+"Zoekcoach":"Zoekcoach van Microsoft: leren gericht en betrouwbaar online zoeken."
+};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const wheel=$("#wheel"),panel=$("#panel"),q=$("#q");
+let W="SO",sel=null;
+
+function linkFor(n){return LINKS[n+"|"+W]||LINKS[n]||""}
+
+function idle(){
+  panel.innerHTML=`<h2 style="font-size:22px">Klik op een tool</h2>
+  <p class="hint">Je ziet dan in welke cirkel de tool staat, bij welke taken hij past en vindt de link naar het materiaal op RembertPRO.</p>
+  <div class="legend">${ORDER.slice(1).map(r=>`<div><span class="dot r-${r}"></span><span><b>${RING[r].t}</b><br>${esc(RING[r].d.split(". ").slice(1).join(". "))}</span></div>`).join("")}</div>`;
+}
+
+function show(name,clickedRing){
+  if(name==="VibeCode"){openVC();return}
+  sel=name;
+  const mine=SPOTS[W].filter(s=>s[0]===name);
+  const other=W==="SO"?"BaO":"SO";
+  const inOther=SPOTS[other].some(s=>s[0]===name);
+  const rings=ORDER.filter(r=>mine.some(s=>s[5]===r));
+  const ring=clickedRing&&rings.includes(clickedRing)?clickedRing:rings[0];
+  const segs=SEGS.filter(g=>mine.some(s=>s[6]===g));
+  const url=linkFor(name);
+  const d=DESC[name];
+  panel.innerHTML=`<button class="x" id="close">Sluiten ✕</button>
+  <h2>${esc(name)}</h2>
+  <span class="badge"><span class="dot r-${ring}"></span>${RING[ring].t}</span>
+  <p class="hint">${esc(RING[ring].d)}${rings.length>1?` Op dit wiel staat ${esc(name)} ook in: ${rings.filter(r=>r!==ring).map(r=>RING[r].t.toLowerCase()).join(", ")}.`:""}</p>
+  ${d?`<div><h3>Wat is het?</h3><p>${esc(d)}</p></div>`:""}
+  ${segs.length?`<div><h3>Staat op het wiel bij</h3><div class="chips">${segs.map(chip).join("")}</div></div>`:""}
+  ${url?`<a class="go" href="${esc(url)}" target="_blank" rel="noopener">Materiaal op RembertPRO ↗</a>`:`<span class="go off">Link naar RembertPRO volgt</span>`}
+  <p class="hint" style="font-size:14px">${inOther?`Staat ook op het ${other}-wiel.`:`Staat niet op het ${other}-wiel.`}</p>`;
+  $("#close").onclick=()=>{sel=null;mark();idle()};
+  mark();
+}
+
+function mark(){
+  for(const b of wheel.querySelectorAll(".spot")){
+    b.classList.toggle("same",b.dataset.n===sel);
+  }
+}
+
+function render(){
+  for(const b of document.querySelectorAll(".seg button"))b.setAttribute("aria-pressed",b.dataset.w===W);
+  $("#vcbar").hidden=!VC;$("#findbar").hidden=VC;$("#all").hidden=VC;
+  if(VC){renderVC();return}
+  $("#lvl").textContent="2728 "+W;
+  $("#wimg").src=W==="SO"?"so.webp":"bao.webp";
+  $("#wimg").alt="AppWheel met tools per taak en per ondersteuningsniveau";
+  wheel.querySelectorAll(".spot").forEach(b=>b.remove());
+  wheel.insertAdjacentHTML("beforeend",SPOTS[W].map(([n,x,y,w,h,r,g])=>{
+    const p=.6;
+    return `<button class="spot" data-n="${esc(n)}" data-r="${r}" style="left:${x-p}%;top:${y-p}%;width:${w+2*p}%;height:${h+2*p}%" aria-label="${esc(n)}${g?", "+esc(g):""}" title="${esc(n)}"></button>`}).join(""));
+  const names={};for(const s of SPOTS[W]){const o=names[s[0]];if(!o||ORDER.indexOf(s[5])<ORDER.indexOf(o))names[s[0]]=s[5]}
+  $("#rings").innerHTML=ORDER.map(r=>{
+    const list=Object.keys(names).filter(n=>names[n]===r).sort((a,b)=>a.localeCompare(b,"nl",{sensitivity:"base"}));
+    return `<div class="ring"><h3><span class="dot r-${r}"></span>${RING[r].t}</h3><ul>${list.map(n=>`<li><button data-open="${esc(n)}">${esc(n)}</button></li>`).join("")}</ul></div>`}).join("");
+  if(sel&&!SPOTS[W].some(s=>s[0]===sel))sel=null;
+  sel?show(sel):idle();
+  find();
+}
+
+function openVC(){VC=true;sel=null;sethash();render();$("#wheel").scrollIntoView({behavior:"smooth",block:"nearest"})}
+function closeVC(){VC=false;sethash();render()}
+function vcIdle(){
+  const apps=VCAPPS[W],url=linkFor("VibeCode");
+  panel.innerHTML=`<h2>VibeCode</h2>
+  <p>Intern ontwikkelde apps voor leerkrachten en IT, afgestemd op noden binnen de scholengroep.</p>
+  <p class="hint">${apps.length?"Klik op een app voor uitleg, de maker en de links.":"Er staan nog geen apps op dit wiel. Ze worden binnenkort toegevoegd."}</p>
+  ${url?`<a class="go" href="${esc(url)}" target="_blank" rel="noopener">Materiaal op RembertPRO ↗</a>`:""}
+  <button class="go off" style="border:0;cursor:pointer" id="back2">← Terug naar het AppWheel</button>`;
+  $("#back2").onclick=closeVC;
+}
+function renderVC(){
+  $("#lvl").textContent="VibeCode "+W;
+  $("#wimg").src=W==="SO"?"vc_so.webp":"vc_bao.webp";
+  $("#wimg").alt="VibeCode-wiel met zelfgemaakte apps per taak";
+  wheel.querySelectorAll(".spot").forEach(b=>b.remove());
+  wheel.insertAdjacentHTML("beforeend",VCAPPS[W].map((a,i)=>`<button class="spot" data-i="${i}" style="left:${+a.x}%;top:${+a.y}%;width:${+a.w}%;height:${+a.h}%" aria-label="${esc(a.n)}" title="${esc(a.n)}"></button>`).join(""));
+  vcIdle();
+}
+function showVC(i){
+  const a=VCAPPS[W][i];if(!a)return;
+  for(const b of wheel.querySelectorAll(".spot"))b.classList.toggle("same",+b.dataset.i===i);
+  panel.innerHTML=`<button class="x" id="close">Sluiten ✕</button>
+  <h2>${esc(a.n)}</h2>
+  <span class="badge"><span class="dot r-kern"></span>VibeCode-app</span>
+  ${a.desc?`<div><h3>Wat is het?</h3><p>${esc(a.desc)}</p></div>`:""}
+  ${a.by?`<div><h3>Gemaakt door</h3><p>${esc(a.by)}</p></div>`:""}
+  ${a.seg?`<div><h3>Staat op het wiel bij</h3><div class="chips">${chip(a.seg)}</div></div>`:""}
+  ${a.app?`<a class="go" href="${esc(a.app)}" target="_blank" rel="noopener">Open de app ↗</a>`:`<span class="go off">Link naar de app volgt</span>`}
+  ${a.sp?`<a class="go" href="${esc(a.sp)}" target="_blank" rel="noopener" style="background:none;color:var(--ink);border:1.5px solid var(--line)">Materiaal op RembertPRO ↗</a>`:""}`;
+  $("#close").onclick=()=>{for(const b of wheel.querySelectorAll(".spot"))b.classList.remove("same");vcIdle()};
+}
+
+function find(){
+  const t=q.value.trim().toLowerCase();
+  wheel.classList.toggle("searching",!!t);
+  let hits=new Set();
+  for(const b of wheel.querySelectorAll(".spot")){
+    const h=!!t&&b.dataset.n.toLowerCase().includes(t);
+    b.classList.toggle("hit",h);if(h)hits.add(b.dataset.n);
+  }
+  $("#cnt").textContent=t?(hits.size?hits.size+" gevonden":"niets gevonden"):"";
+  return [...hits];
+}
+
+wheel.addEventListener("click",e=>{const b=e.target.closest(".spot");if(b&&VC){showVC(+b.dataset.i);if(innerWidth<=900)panel.scrollIntoView({behavior:"smooth",block:"start"});return}if(b){show(b.dataset.n,b.dataset.r);if(innerWidth<=900)panel.scrollIntoView({behavior:"smooth",block:"start"})}});
+$("#rings").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b){show(b.dataset.open);$("#wheel").scrollIntoView({behavior:"smooth",block:"start"})}});
+q.addEventListener("input",find);
+q.addEventListener("keydown",e=>{if(e.key==="Enter"){const h=find();if(h.length)show(h[0])}if(e.key==="Escape"){q.value="";find()}});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape"||document.activeElement===q)return;if(VC){closeVC();return}if(sel){sel=null;mark();idle()}});
+$("#back").onclick=closeVC;
+for(const b of document.querySelectorAll(".seg button"))b.onclick=()=>{W=b.dataset.w;sethash();render()};
+function sethash(){const h=W.toLowerCase()+(VC?"-vibecode":"");if(location.hash.slice(1)!==h)location.hash=h}
+function readhash(){const h=location.hash.slice(1);W=h.startsWith("bao")?"BaO":"SO";VC=h.endsWith("-vibecode")}
+window.addEventListener("hashchange",()=>{const w=W,v=VC;readhash();if(w!==W||v!==VC)render()});
+readhash();
+render();
+}
+</script>
+</body>
+</html>
